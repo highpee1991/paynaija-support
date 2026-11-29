@@ -1,0 +1,60 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: paynaija
+      POSTGRES_USER: process.env.POSTGRES_USER
+      POSTGRES_PASSWORD: process.env.POSTGRES_PASSWORD
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U paynaija"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - backend-net
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    depends_on: 
+      db:
+        condition: service_healthy
+    environment:
+      PORT: 3000
+      PGHOST: db
+      PGPORT: 5432
+      PGUSER: process.env.PGUSER
+      PGPASSWORD: process.env.PGPASSWORD
+      PGDATABASE: paynaija
+    ports:
+      - "3000:3000"
+    networks:
+      - backend-net
+      - frontend-net
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      API_BASE_URL: "http://localhost:3000"
+    ports:
+      - "8080:80"
+    networks:
+      - frontend-net
+      
+networks:
+  backend-net:
+  frontend-net:
+
+volumes:
+    db_data:
+      
+
+  
