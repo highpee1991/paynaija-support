@@ -4,14 +4,14 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_DB: paynaija
-      POSTGRES_USER: process.env.POSTGRES_USER
-      POSTGRES_PASSWORD: process.env.POSTGRES_PASSWORD
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
       - "5432:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U paynaija"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -21,15 +21,15 @@ services:
   api:
     build: ./backend
     restart: unless-stopped
-    depends_on: 
+    depends_on:
       db:
         condition: service_healthy
     environment:
       PORT: 3000
       PGHOST: db
       PGPORT: 5432
-      PGUSER: process.env.PGUSER
-      PGPASSWORD: process.env.PGPASSWORD
+      PGUSER: ${PGUSER}
+      PGPASSWORD: ${PGPASSWORD}
       PGDATABASE: paynaija
     ports:
       - "3000:3000"
