@@ -27,3 +27,9 @@ output "database_subnet_id" {
   description = "ID of the PostgreSQL subnet"
   value       = azurerm_subnet.database.id
 }
+
+
+output "nat_gateway_public_ip" {
+  description = "Static public IP used for outbound traffic from ACI subnets"
+  value       = azurerm_public_ip.nat.ip_address
+}

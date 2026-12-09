@@ -15,3 +15,16 @@ module "network" {
 
   common_tags = var.common_tags
 }
+
+
+module "container_registry" {
+  source = "./modules/container-registry"
+
+  resource_group_name = azurerm_resource_group.main.name
+  location            = azurerm_resource_group.main.location
+
+  acr_name      = "paynaijasupportdev"
+  identity_name = "id-paynaija-aci-pull-dev"
+
+  common_tags = var.common_tags
+}

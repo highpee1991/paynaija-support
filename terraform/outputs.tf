@@ -37,3 +37,59 @@ output "database_subnet_id" {
   description = "PostgreSQL delegated subnet ID"
   value       = module.network.database_subnet_id
 }
+
+
+output "nat_gateway_public_ip" {
+  description = "Static public IP used for outbound traffic from ACI subnets"
+  value       = module.network.nat_gateway_public_ip
+}
+
+
+output "acr_id" {
+  description = "Resource ID of the Azure Container Registry"
+  value       = module.container_registry.acr_id
+}
+
+output "acr_name" {
+  description = "Name of the Azure Container Registry"
+  value       = module.container_registry.acr_name
+}
+
+output "acr_login_server" {
+  description = "Login server used by container clients"
+  value       = module.container_registry.acr_login_server
+}
+
+output "aci_identity_id" {
+  description = "Resource ID of the user-assigned managed identity"
+  value       = module.container_registry.aci_identity_id
+}
+
+output "aci_identity_principal_id" {
+  description = "Principal ID of the user-assigned identity used for aci image pull"
+  value       = module.container_registry.aci_identity_principal_id
+}
+
+
+output "frontend_token_username" {
+  description = "Username for the frontend ACR pull token"
+  value       = module.container_registry.frontend_token_username
+}
+
+
+output "frontend_token_password" {
+  description = "Sensitive password for the frontend ACR pull token"
+  value       = module.container_registry.frontend_token_password
+  sensitive   = true
+}
+
+output "backend_token_username" {
+  description = "Username for the backend ACR pull token"
+  value       = module.container_registry.backend_token_username
+}
+
+output "backend_token_password" {
+  description = "Sensitive password for the backend ACR pull token"
+  value       = module.container_registry.backend_token_password
+  sensitive   = true
+}
