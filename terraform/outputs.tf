@@ -93,3 +93,34 @@ output "backend_token_password" {
   value       = module.container_registry.backend_token_password
   sensitive   = true
 }
+
+output "frontend_aci_id" {
+  description = "Frontend container group resource ID"
+  value       = module.frontend_aci.container_group_id
+}
+
+output "frontend_aci_private_ip" {
+  description = "Frontend container group private IP"
+  value       = module.frontend_aci.private_ip_address
+}
+
+output "backend_aci_id" {
+  description = "Backend container group resource ID"
+  value       = module.backend_aci.container_group_id
+}
+
+output "backend_aci_private_ip" {
+  description = "Backend container group private IP"
+  value       = module.backend_aci.private_ip_address
+}
+
+
+output "postgres_server_fqdn" {
+  description = "Private PostgreSQL server FQDN"
+  value       = module.database.server_fqdn
+}
+
+output "postgres_database_name" {
+  description = "PostgreSQL database name"
+  value       = module.database.database_name
+}

@@ -28,3 +28,90 @@ module "container_registry" {
 
   common_tags = var.common_tags
 }
+
+module "database" {
+  source = "./modules/database"
+
+  resource_group_name = azurerm_resource_group.main.name
+  location            = azurerm_resource_group.main.location
+
+  server_name = "paynaija-support-dev-2026"
+
+  delegated_subnet_id = module.network.database_subnet_id
+  virtual_network_id  = module.network.vnet_id
+
+  administrator_login    = "paynaijaowner"
+  administrator_password = var.postgres_admin_password
+
+  database_name = "paynaija"
+
+  common_tags = var.common_tags
+}
+
+
+module "frontend_aci" {
+  source = "./modules/container-instances"
+
+  resource_group_name = azurerm_resource_group.main.name
+  location            = azurerm_resource_group.main.location
+
+  container_group_name = "aci-paynaija-frontend-dev"
+  container_name       = "paynaija-frontend"
+
+  subnet_id = module.network.frontend_subnet_id
+
+  image = "${module.container_registry.acr_login_server}/paynaija-frontend:dev"
+
+  registry_server   = module.container_registry.acr_login_server
+  registry_username = module.container_registry.frontend_token_username
+  registry_password = module.container_registry.frontend_token_password
+
+  cpu            = "0.5"
+  memory         = "1.5"
+  container_port = 80
+
+  environment_variables = {
+    API_BASE_URL = ""
+  }
+
+  common_tags = var.common_tags
+}
+
+
+module "backend_aci" {
+  source = "./modules/container-instances"
+
+  resource_group_name = azurerm_resource_group.main.name
+  location            = azurerm_resource_group.main.location
+
+  container_group_name = "aci-paynaija-backend-dev"
+  container_name       = "paynaija-backend"
+
+  subnet_id = module.network.backend_subnet_id
+
+  image = "${module.container_registry.acr_login_server}/paynaija-backend:dev"
+
+  registry_server   = module.container_registry.acr_login_server
+  registry_username = module.container_registry.backend_token_username
+  registry_password = module.container_registry.backend_token_password
+
+  cpu            = "1.0"
+  memory         = "2.0"
+  container_port = 3000
+
+  environment_variables = {
+    PGHOST     = module.database.server_fqdn
+    PGPORT     = "5432"
+    PGUSER     = module.database.administrator_login
+    PGDATABASE = module.database.database_name
+    PGSSLMODE  = "require"
+  }
+
+  secure_environment_variables = {
+    PGPASSWORD = var.postgres_admin_password
+  }
+
+  depends_on = [module.database]
+
+  common_tags = var.common_tags
+}

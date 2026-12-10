@@ -33,3 +33,10 @@ variable "common_tags" {
     managed_by  = "terraform"
   }
 }
+
+
+variable "postgres_admin_password" {
+  description = "Administrator password for PostgreSQL Flexible Server"
+  type        = string
+  sensitive   = true
+}
