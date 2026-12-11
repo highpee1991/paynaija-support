@@ -132,5 +132,24 @@ module "application_gateway" {
   frontend_private_ip = module.frontend_aci.private_ip_address
   backend_private_ip  = module.backend_aci.private_ip_address
 
+  key_vault_identity_id = module.key_vault.application_gateway_identity_id
+
+  key_vault_certificate_secret_id = "https://kvpaynaijasupporttls.vault.azure.net/secrets/paynaija-support-tls/"
+
+  depends_on = [module.key_vault]
+
+  common_tags = var.common_tags
+}
+
+
+module "key_vault" {
+  source = "./modules/key-vault"
+
+  resource_group_name = azurerm_resource_group.main.name
+  location            = azurerm_resource_group.main.location
+
+  vault_name    = "kvpaynaijasupporttls"
+  identity_name = "id-paynaija-appgw-kv-dev"
+
   common_tags = var.common_tags
 }

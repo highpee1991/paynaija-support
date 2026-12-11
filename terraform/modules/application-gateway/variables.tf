@@ -33,3 +33,14 @@ variable "common_tags" {
   type        = map(string)
   default     = {}
 }
+
+
+variable "key_vault_identity_id" {
+  description = "User-assigned managed identity ID used by Application Gateway to access Key Vault"
+  type        = string
+}
+
+variable "key_vault_certificate_secret_id" {
+  description = "Versionless Key Vault secret URI containing the TLS certificate"
+  type        = string
+}
