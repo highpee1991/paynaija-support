@@ -124,3 +124,15 @@ output "postgres_database_name" {
   description = "PostgreSQL database name"
   value       = module.database.database_name
 }
+
+
+
+output "application_gateway_id" {
+  description = "Resource ID of the Application Gateway"
+  value       = module.application_gateway.application_gateway_id
+}
+
+output "application_gateway_public_ip" {
+  description = "Public IP address of the Application Gateway"
+  value       = module.application_gateway.application_gateway_public_ip
+}

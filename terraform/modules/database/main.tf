@@ -30,6 +30,8 @@ resource "azurerm_postgresql_flexible_server" "main" {
   storage_mb            = 32768
   backup_retention_days = 7
 
+  zone = "3"
+
   geo_redundant_backup_enabled = false
 
   tags = var.common_tags

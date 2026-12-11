@@ -115,3 +115,22 @@ module "backend_aci" {
 
   common_tags = var.common_tags
 }
+
+
+
+
+module "application_gateway" {
+  source = "./modules/application-gateway"
+
+  resource_group_name = azurerm_resource_group.main.name
+  location            = azurerm_resource_group.main.location
+
+  app_gateway_name = "appgw-paynaija-support-dev"
+
+  subnet_id = module.network.app_gateway_subnet_id
+
+  frontend_private_ip = module.frontend_aci.private_ip_address
+  backend_private_ip  = module.backend_aci.private_ip_address
+
+  common_tags = var.common_tags
+}

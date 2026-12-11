@@ -33,3 +33,11 @@ crash.*.log
 .idea/
 .DS_Store
 Thumbs.db
+
+# TLS certificates and private keys
+.certs/
+certificates/
+*.pfx
+*.p12
+*.pem
+*.key
