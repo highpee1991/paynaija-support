@@ -1,0 +1,97 @@
+name: PayNaija CI/CD
+
+on:
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: paynaija-production-deployment
+  cancel-in-progress: false
+
+env:
+  ACR_NAME: paynaijasupportdev
+  ACR_LOGIN_SERVER: paynaijasupportdev.azurecr.io
+  RESOURCE_GROUP: rg-paynaija-support-dev
+  SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+jobs:
+  build-and-deploy:
+    name: Build, Push and Deploy
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Azure login using OIDC
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Login to Azure Container Registry
+        run: az acr login --name "$ACR_NAME"
+
+      - name: Build and push frontend image
+        run: |
+          docker build \
+            -t "$ACR_LOGIN_SERVER/paynaija-frontend:dev" \
+            -t "$ACR_LOGIN_SERVER/paynaija-frontend:$GITHUB_SHA" \
+            ./frontend
+
+          docker push "$ACR_LOGIN_SERVER/paynaija-frontend:dev"
+          docker push "$ACR_LOGIN_SERVER/paynaija-frontend:$GITHUB_SHA"
+
+      - name: Build and push backend image
+        run: |
+          docker build \
+            -t "$ACR_LOGIN_SERVER/paynaija-backend:dev" \
+            -t "$ACR_LOGIN_SERVER/paynaija-backend:$GITHUB_SHA" \
+            ./backend
+
+          docker push "$ACR_LOGIN_SERVER/paynaija-backend:dev"
+          docker push "$ACR_LOGIN_SERVER/paynaija-backend:$GITHUB_SHA"
+
+      - name: Deploy backend
+        run: |
+          az container restart \
+            --resource-group "$RESOURCE_GROUP" \
+            --name aci-paynaija-backend-dev \
+            --subscription "$SUBSCRIPTION_ID"
+
+      - name: Deploy frontend
+        run: |
+          az container restart \
+            --resource-group "$RESOURCE_GROUP" \
+            --name aci-paynaija-frontend-dev \
+            --subscription "$SUBSCRIPTION_ID"
+
+      - name: Verify frontend and API health
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --show-error \
+                --output /dev/null \
+                https://support.taiwoipadeola.space/ \
+              && curl --fail --silent --show-error \
+                https://support.taiwoipadeola.space/api/health \
+                | jq --exit-status '.status == "ok" and .db == "connected"' > /dev/null; then
+
+              echo "Frontend is responding."
+              echo "API and database health checks passed."
+              exit 0
+            fi
+
+            echo "Health check attempt $attempt failed. Waiting 10 seconds..."
+            sleep 10
+          done
+
+          echo "Deployment health check failed."
+          exit 1
