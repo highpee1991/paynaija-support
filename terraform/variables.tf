@@ -40,3 +40,10 @@ variable "postgres_admin_password" {
   type        = string
   sensitive   = true
 }
+
+
+variable "image_tag" {
+  description = "Docker image version to deploy"
+  type        = string
+  default     = "dev"
+}

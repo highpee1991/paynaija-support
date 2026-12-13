@@ -64,3 +64,12 @@ resource "azurerm_role_assignment" "state_blob_access" {
   principal_id         = var.principal_object_id
   principal_type       = "User"
 }
+
+
+resource "azurerm_role_assignment" "github_actions_state_blob_access" {
+  scope = "${azurerm_storage_account.state.id}/blobServices/default/containers/${azurerm_storage_container.state.name}"
+
+  role_definition_name = "Storage Blob Data Contributor"
+  principal_id         = var.github_actions_principal_object_id
+  principal_type       = "ServicePrincipal"
+}

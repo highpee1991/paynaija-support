@@ -60,7 +60,7 @@ module "frontend_aci" {
 
   subnet_id = module.network.frontend_subnet_id
 
-  image = "${module.container_registry.acr_login_server}/paynaija-frontend:dev"
+  image = "${module.container_registry.acr_login_server}/paynaija-frontend:${var.image_tag}"
 
   registry_server   = module.container_registry.acr_login_server
   registry_username = module.container_registry.frontend_token_username
@@ -89,7 +89,7 @@ module "backend_aci" {
 
   subnet_id = module.network.backend_subnet_id
 
-  image = "${module.container_registry.acr_login_server}/paynaija-backend:dev"
+  image = "${module.container_registry.acr_login_server}/paynaija-backend:${var.image_tag}"
 
   registry_server   = module.container_registry.acr_login_server
   registry_username = module.container_registry.backend_token_username
