@@ -108,35 +108,47 @@ jobs:
 
           echo "Terraform resource changes:"
           jq -r '
-          .resource_changes[]
-          | [
-          .address,
-          (.change.actions | join(","))
-          ]
-          | @tsv
+            .resource_changes[]
+            | select(.change.actions != ["no-op"])
+            | [
+                .address,
+                (.change.actions | join(","))
+              ]
+            | @tsv
           ' deployment.json
 
           jq -e '
-            if (.resource_changes | length) == 0 then
+            [
+              .resource_changes[]
+              | select(.change.actions != ["no-op"])
+            ] as $changes
+            |
+            if ($changes | length) == 0 then
               true
-            elif (.resource_changes | length) == 3 then
-              ([.resource_changes[]
+            elif ($changes | length) == 3 then
+              ([
+                $changes[]
                 | select(
                     .address == "module.backend_aci.azurerm_container_group.main"
                     and .change.actions == ["delete", "create"]
-                  )] | length) == 1
+                  )
+              ] | length) == 1
               and
-              ([.resource_changes[]
+              ([
+                $changes[]
                 | select(
                     .address == "module.frontend_aci.azurerm_container_group.main"
                     and .change.actions == ["delete", "create"]
-                  )] | length) == 1
+                  )
+              ] | length) == 1
               and
-              ([.resource_changes[]
+              ([
+                $changes[]
                 | select(
                     .address == "module.application_gateway.azurerm_application_gateway.main"
                     and .change.actions == ["update"]
-                  )] | length) == 1
+                  )
+              ] | length) == 1
             else
               false
             end
