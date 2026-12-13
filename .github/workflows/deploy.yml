@@ -106,6 +106,16 @@ jobs:
         run: |
           terraform show -json deployment.tfplan > deployment.json
 
+          echo "Terraform resource changes:"
+          jq -r '
+          .resource_changes[]
+          | [
+          .address,
+          (.change.actions | join(","))
+          ]
+          | @tsv
+          ' deployment.json
+
           jq -e '
             if (.resource_changes | length) == 0 then
               true
