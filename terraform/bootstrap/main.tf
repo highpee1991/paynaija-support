@@ -81,3 +81,63 @@ resource "azurerm_role_assignment" "github_actions_resource_reader" {
   principal_id         = var.github_actions_principal_object_id
   principal_type       = "ServicePrincipal"
 }
+
+# Allow GitHub Actions to replace the frontend and backend ACI groups.
+resource "azurerm_role_assignment" "github_actions_aci_contributor" {
+  scope                = "/subscriptions/${var.subscription_id}/resourceGroups/rg-paynaija-support-dev"
+  role_definition_name = "Azure Container Instances Contributor Role"
+  principal_id         = var.github_actions_principal_object_id
+  principal_type       = "ServicePrincipal"
+}
+
+# Allow GitHub Actions to join the delegated ACI subnets.
+resource "azurerm_role_assignment" "github_actions_frontend_subnet" {
+  scope = "/subscriptions/${var.subscription_id}/resourceGroups/rg-paynaija-support-dev/providers/Microsoft.Network/virtualNetworks/vnet-paynaija-support-dev/subnets/snet-frontend-aci"
+
+  role_definition_name = "Network Contributor"
+  principal_id         = var.github_actions_principal_object_id
+  principal_type       = "ServicePrincipal"
+}
+
+resource "azurerm_role_assignment" "github_actions_backend_subnet" {
+  scope = "/subscriptions/${var.subscription_id}/resourceGroups/rg-paynaija-support-dev/providers/Microsoft.Network/virtualNetworks/vnet-paynaija-support-dev/subnets/snet-backend-aci"
+
+  role_definition_name = "Network Contributor"
+  principal_id         = var.github_actions_principal_object_id
+  principal_type       = "ServicePrincipal"
+}
+
+# Allow Application Gateway configuration updates and subnet access.
+resource "azurerm_role_assignment" "github_actions_app_gateway" {
+  scope = "/subscriptions/${var.subscription_id}/resourceGroups/rg-paynaija-support-dev/providers/Microsoft.Network/applicationGateways/appgw-paynaija-support-dev"
+
+  role_definition_name = "Network Contributor"
+  principal_id         = var.github_actions_principal_object_id
+  principal_type       = "ServicePrincipal"
+}
+
+resource "azurerm_role_assignment" "github_actions_app_gateway_subnet" {
+  scope = "/subscriptions/${var.subscription_id}/resourceGroups/rg-paynaija-support-dev/providers/Microsoft.Network/virtualNetworks/vnet-paynaija-support-dev/subnets/snet-app-gateway"
+
+  role_definition_name = "Network Contributor"
+  principal_id         = var.github_actions_principal_object_id
+  principal_type       = "ServicePrincipal"
+}
+
+# Allow Application Gateway configuration to use its existing public IP.
+resource "azurerm_role_assignment" "github_actions_app_gateway_public_ip" {
+  scope = "/subscriptions/${var.subscription_id}/resourceGroups/rg-paynaija-support-dev/providers/Microsoft.Network/publicIPAddresses/pip-paynaija-appgw-dev"
+
+  role_definition_name = "Network Contributor"
+  principal_id         = var.github_actions_principal_object_id
+  principal_type       = "ServicePrincipal"
+}
+
+# Allow GitHub Actions to assign the existing Application Gateway identity.
+resource "azurerm_role_assignment" "github_actions_app_gateway_identity" {
+  scope = "/subscriptions/${var.subscription_id}/resourceGroups/rg-paynaija-support-dev/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-paynaija-appgw-kv-dev"
+
+  role_definition_name = "Managed Identity Operator"
+  principal_id         = var.github_actions_principal_object_id
+  principal_type       = "ServicePrincipal"
+}
