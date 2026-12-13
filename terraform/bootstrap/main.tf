@@ -73,3 +73,11 @@ resource "azurerm_role_assignment" "github_actions_state_blob_access" {
   principal_id         = var.github_actions_principal_object_id
   principal_type       = "ServicePrincipal"
 }
+
+
+resource "azurerm_role_assignment" "github_actions_resource_reader" {
+  scope                = "/subscriptions/${var.subscription_id}/resourceGroups/rg-paynaija-support-dev"
+  role_definition_name = "Reader"
+  principal_id         = var.github_actions_principal_object_id
+  principal_type       = "ServicePrincipal"
+}

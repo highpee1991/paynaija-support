@@ -1,0 +1,54 @@
+name: Terraform Plan
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  terraform-plan:
+    name: Review Azure Infrastructure Changes
+    runs-on: ubuntu-latest
+
+    env:
+      ARM_USE_OIDC: true
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      ARM_USE_AZUREAD: true
+      TF_VAR_postgres_admin_password: ${{ secrets.TF_VAR_postgres_admin_password }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Azure login using OIDC
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Install Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.16.5
+
+      - name: Verify PostgreSQL password is available
+        run: |
+          if [ -z "$TF_VAR_postgres_admin_password" ]; then
+            echo "Required Terraform password secret is missing."
+            exit 1
+          fi
+
+          echo "Required Terraform password secret is available."
+
+      - name: Initialize Terraform
+        working-directory: terraform
+        run: terraform init -input=false -reconfigure
+
+      - name: Generate Terraform plan
+        working-directory: terraform
+        run: terraform plan -input=false -no-color -lock-timeout=5m
