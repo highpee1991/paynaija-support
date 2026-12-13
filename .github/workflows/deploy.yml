@@ -18,8 +18,13 @@ concurrency:
 env:
   ACR_NAME: paynaijasupportdev
   ACR_LOGIN_SERVER: paynaijasupportdev.azurecr.io
-  RESOURCE_GROUP: rg-paynaija-support-dev
-  SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+  TF_VAR_subscription_id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+  ARM_USE_OIDC: "true"
+  ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+  ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+  ARM_USE_AZUREAD: "true"
 
 jobs:
   build-and-deploy:
@@ -29,6 +34,17 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Verify required Terraform secret
+        env:
+          TF_VAR_postgres_admin_password: ${{ secrets.TF_VAR_postgres_admin_password }}
+        run: |
+          if [ -z "$TF_VAR_postgres_admin_password" ]; then
+            echo "Required PostgreSQL password secret is missing."
+            exit 1
+          fi
+
+          echo "Required Terraform secret is available."
 
       - name: Azure login using OIDC
         uses: azure/login@v2
@@ -43,36 +59,84 @@ jobs:
       - name: Build and push frontend image
         run: |
           docker build \
-            -t "$ACR_LOGIN_SERVER/paynaija-frontend:dev" \
             -t "$ACR_LOGIN_SERVER/paynaija-frontend:$GITHUB_SHA" \
             ./frontend
 
-          docker push "$ACR_LOGIN_SERVER/paynaija-frontend:dev"
           docker push "$ACR_LOGIN_SERVER/paynaija-frontend:$GITHUB_SHA"
 
       - name: Build and push backend image
         run: |
           docker build \
-            -t "$ACR_LOGIN_SERVER/paynaija-backend:dev" \
             -t "$ACR_LOGIN_SERVER/paynaija-backend:$GITHUB_SHA" \
             ./backend
 
-          docker push "$ACR_LOGIN_SERVER/paynaija-backend:dev"
           docker push "$ACR_LOGIN_SERVER/paynaija-backend:$GITHUB_SHA"
 
-      - name: Deploy backend
-        run: |
-          az container restart \
-            --resource-group "$RESOURCE_GROUP" \
-            --name aci-paynaija-backend-dev \
-            --subscription "$SUBSCRIPTION_ID"
+      - name: Install Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.16.5
 
-      - name: Deploy frontend
+      - name: Check Terraform formatting
+        working-directory: terraform
+        run: terraform fmt -check -recursive
+
+      - name: Initialize Terraform
+        working-directory: terraform
+        run: terraform init -input=false -reconfigure
+
+      - name: Validate Terraform configuration
+        working-directory: terraform
+        run: terraform validate
+
+      - name: Generate Terraform deployment plan
+        env:
+          TF_VAR_postgres_admin_password: ${{ secrets.TF_VAR_postgres_admin_password }}
+        working-directory: terraform
         run: |
-          az container restart \
-            --resource-group "$RESOURCE_GROUP" \
-            --name aci-paynaija-frontend-dev \
-            --subscription "$SUBSCRIPTION_ID"
+          terraform plan \
+            -input=false \
+            -no-color \
+            -lock-timeout=5m \
+            -var="image_tag=$GITHUB_SHA" \
+            -out=deployment.tfplan
+
+      - name: Validate Terraform deployment plan
+        working-directory: terraform
+        run: |
+          terraform show -json deployment.tfplan > deployment.json
+
+          jq -e '
+            if (.resource_changes | length) == 0 then
+              true
+            elif (.resource_changes | length) == 3 then
+              ([.resource_changes[]
+                | select(
+                    .address == "module.backend_aci.azurerm_container_group.main"
+                    and .change.actions == ["delete", "create"]
+                  )] | length) == 1
+              and
+              ([.resource_changes[]
+                | select(
+                    .address == "module.frontend_aci.azurerm_container_group.main"
+                    and .change.actions == ["delete", "create"]
+                  )] | length) == 1
+              and
+              ([.resource_changes[]
+                | select(
+                    .address == "module.application_gateway.azurerm_application_gateway.main"
+                    and .change.actions == ["update"]
+                  )] | length) == 1
+            else
+              false
+            end
+          ' deployment.json > /dev/null
+
+          echo "Terraform deployment plan passed validation."
+
+      - name: Apply Terraform deployment plan
+        working-directory: terraform
+        run: terraform apply -input=false -lock-timeout=5m deployment.tfplan
 
       - name: Verify frontend and API health
         run: |
@@ -95,3 +159,8 @@ jobs:
 
           echo "Deployment health check failed."
           exit 1
+
+      - name: Remove Terraform plan file
+        if: always()
+        working-directory: terraform
+        run: rm -f deployment.tfplan deployment.json
