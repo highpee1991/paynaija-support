@@ -141,3 +141,33 @@ resource "azurerm_role_assignment" "github_actions_app_gateway_identity" {
   principal_id         = var.github_actions_principal_object_id
   principal_type       = "ServicePrincipal"
 }
+
+# Allow the current Azure user to configure Azure Monitor resources.
+resource "azurerm_role_assignment" "user_monitoring_contributor" {
+  scope                = "/subscriptions/${var.subscription_id}/resourceGroups/rg-paynaija-support-dev"
+  role_definition_name = "Monitoring Contributor"
+  principal_id         = var.principal_object_id
+  principal_type       = "User"
+}
+
+resource "azurerm_role_assignment" "user_log_analytics_contributor" {
+  scope                = "/subscriptions/${var.subscription_id}/resourceGroups/rg-paynaija-support-dev"
+  role_definition_name = "Log Analytics Contributor"
+  principal_id         = var.principal_object_id
+  principal_type       = "User"
+}
+
+# Allow GitHub Actions to configure Azure Monitor resources.
+resource "azurerm_role_assignment" "github_actions_monitoring_contributor" {
+  scope                = "/subscriptions/${var.subscription_id}/resourceGroups/rg-paynaija-support-dev"
+  role_definition_name = "Monitoring Contributor"
+  principal_id         = var.github_actions_principal_object_id
+  principal_type       = "ServicePrincipal"
+}
+
+resource "azurerm_role_assignment" "github_actions_log_analytics_contributor" {
+  scope                = "/subscriptions/${var.subscription_id}/resourceGroups/rg-paynaija-support-dev"
+  role_definition_name = "Log Analytics Contributor"
+  principal_id         = var.github_actions_principal_object_id
+  principal_type       = "ServicePrincipal"
+}
