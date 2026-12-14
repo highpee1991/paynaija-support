@@ -133,7 +133,7 @@ jobs:
             ($changes | length) == 0
             or
             (
-            ($changes | length) == 7
+            ($changes | length) == 9
             and
             (
               [
@@ -150,6 +150,26 @@ jobs:
                 $changes[]
                 | select(
                     .address == "module.frontend_aci.azurerm_container_group.main"
+                    and .change.actions == ["delete", "create"]
+                  )
+              ] | length
+            ) == 1
+            and
+            (
+              [
+                $changes[]
+                | select(
+                    .address == "module.monitoring.azurerm_monitor_diagnostic_setting.backend_aci"
+                    and .change.actions == ["delete", "create"]
+                  )
+              ] | length
+            ) == 1
+            and
+            (
+              [
+                $changes[]
+                | select(
+                    .address == "module.monitoring.azurerm_monitor_diagnostic_setting.frontend_aci"
                     and .change.actions == ["delete", "create"]
                   )
               ] | length
