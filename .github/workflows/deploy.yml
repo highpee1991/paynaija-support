@@ -123,35 +123,90 @@ jobs:
               | select(.change.actions != ["no-op"])
             ] as $changes
             |
-            if ($changes | length) == 0 then
-              true
-            elif ($changes | length) == 3 then
-              ([
+            ($changes | length) == 0
+            or
+            (
+            ($changes | length) == 8
+            and
+            (
+              [
                 $changes[]
                 | select(
                     .address == "module.backend_aci.azurerm_container_group.main"
                     and .change.actions == ["delete", "create"]
                   )
-              ] | length) == 1
-              and
-              ([
+              ] | length
+            ) == 1
+            and
+            (
+              [
                 $changes[]
                 | select(
                     .address == "module.frontend_aci.azurerm_container_group.main"
                     and .change.actions == ["delete", "create"]
                   )
-              ] | length) == 1
-              and
-              ([
+              ] | length
+            ) == 1
+            and
+            (
+              [
                 $changes[]
                 | select(
                     .address == "module.application_gateway.azurerm_application_gateway.main"
                     and .change.actions == ["update"]
                   )
-              ] | length) == 1
-            else
-              false
-            end
+              ] | length
+            ) == 1
+            and
+            (
+              [
+                $changes[]
+                | select(
+                    .address == "module.monitoring.azurerm_log_analytics_workspace.main"
+                    and .change.actions == ["create"]
+                  )
+              ] | length
+            ) == 1
+            and
+            (
+              [
+                $changes[]
+                | select(
+                    .address == "module.monitoring.azurerm_monitor_diagnostic_setting.frontend_aci"
+                    and .change.actions == ["create"]
+                  )
+              ] | length
+            ) == 1
+            and
+            (
+              [
+                $changes[]
+                | select(
+                    .address == "module.monitoring.azurerm_monitor_diagnostic_setting.backend_aci"
+                    and .change.actions == ["create"]
+                  )
+              ] | length
+            ) == 1
+            and
+            (
+              [
+                $changes[]
+                | select(
+                    .address == "module.monitoring.azurerm_monitor_diagnostic_setting.application_gateway"
+                    and .change.actions == ["create"]
+                  )
+              ] | length
+            ) == 1
+            and
+            (
+              [
+                $changes[]
+                | select(
+                    .address == "module.monitoring.azurerm_monitor_diagnostic_setting.postgresql"
+                    and .change.actions == ["create"]
+                  )
+              ] | length
+            ) == 1 )
           ' deployment.json > /dev/null
 
           echo "Terraform deployment plan passed validation."

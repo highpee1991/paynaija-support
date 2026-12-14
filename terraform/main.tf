@@ -4,7 +4,6 @@ resource "azurerm_resource_group" "main" {
 
   tags = var.common_tags
 }
-
 module "network" {
   source = "./modules/network"
 
@@ -15,8 +14,6 @@ module "network" {
 
   common_tags = var.common_tags
 }
-
-
 module "container_registry" {
   source = "./modules/container-registry"
 
@@ -28,7 +25,6 @@ module "container_registry" {
 
   common_tags = var.common_tags
 }
-
 module "database" {
   source = "./modules/database"
 
@@ -47,8 +43,6 @@ module "database" {
 
   common_tags = var.common_tags
 }
-
-
 module "frontend_aci" {
   source = "./modules/container-instances"
 
@@ -76,8 +70,6 @@ module "frontend_aci" {
 
   common_tags = var.common_tags
 }
-
-
 module "backend_aci" {
   source = "./modules/container-instances"
 
@@ -115,10 +107,6 @@ module "backend_aci" {
 
   common_tags = var.common_tags
 }
-
-
-
-
 module "application_gateway" {
   source = "./modules/application-gateway"
 
@@ -140,8 +128,6 @@ module "application_gateway" {
 
   common_tags = var.common_tags
 }
-
-
 module "key_vault" {
   source = "./modules/key-vault"
 
@@ -150,6 +136,19 @@ module "key_vault" {
 
   vault_name    = "kvpaynaijasupporttls"
   identity_name = "id-paynaija-appgw-kv-dev"
+
+  common_tags = var.common_tags
+}
+module "monitoring" {
+  source = "./modules/monitoring"
+
+  resource_group_name = azurerm_resource_group.main.name
+  location            = azurerm_resource_group.main.location
+
+  frontend_aci_id        = module.frontend_aci.container_group_id
+  backend_aci_id         = module.backend_aci.container_group_id
+  application_gateway_id = module.application_gateway.application_gateway_id
+  postgres_server_id     = module.database.server_id
 
   common_tags = var.common_tags
 }
