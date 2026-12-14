@@ -1,4 +1,3 @@
-
 resource "azurerm_log_analytics_workspace" "main" {
   name                = "law-paynaija-support-dev"
   location            = var.location

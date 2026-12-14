@@ -149,6 +149,7 @@ module "monitoring" {
   backend_aci_id         = module.backend_aci.container_group_id
   application_gateway_id = module.application_gateway.application_gateway_id
   postgres_server_id     = module.database.server_id
+  alert_email            = var.alert_email
 
   common_tags = var.common_tags
 }

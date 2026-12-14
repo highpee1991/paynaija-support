@@ -47,3 +47,8 @@ variable "image_tag" {
   type        = string
   default     = "dev"
 }
+variable "alert_email" {
+  description = "Email address for Azure Monitor alert notifications."
+  type        = string
+  sensitive   = true
+}

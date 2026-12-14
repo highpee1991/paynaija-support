@@ -34,3 +34,9 @@ variable "common_tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "alert_email" {
+  description = "Email address for Azure Monitor alert notifications."
+  type        = string
+  sensitive   = true
+}

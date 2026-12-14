@@ -35,16 +35,22 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify required Terraform secret
+      - name: Verify required Terraform secrets
         env:
           TF_VAR_postgres_admin_password: ${{ secrets.TF_VAR_postgres_admin_password }}
+          TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
         run: |
           if [ -z "$TF_VAR_postgres_admin_password" ]; then
             echo "Required PostgreSQL password secret is missing."
             exit 1
           fi
 
-          echo "Required Terraform secret is available."
+          if [ -z "$TF_VAR_alert_email" ]; then
+            echo "Required alert email secret is missing."
+            exit 1
+          fi
+
+          echo "Required Terraform secrets are available."
 
       - name: Azure login using OIDC
         uses: azure/login@v2
@@ -92,6 +98,7 @@ jobs:
       - name: Generate Terraform deployment plan
         env:
           TF_VAR_postgres_admin_password: ${{ secrets.TF_VAR_postgres_admin_password }}
+          TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
         working-directory: terraform
         run: |
           terraform plan \
@@ -126,7 +133,7 @@ jobs:
             ($changes | length) == 0
             or
             (
-            ($changes | length) == 8
+            ($changes | length) == 7
             and
             (
               [
@@ -162,7 +169,7 @@ jobs:
               [
                 $changes[]
                 | select(
-                    .address == "module.monitoring.azurerm_log_analytics_workspace.main"
+                    .address == "module.monitoring.azurerm_monitor_action_group.main"
                     and .change.actions == ["create"]
                   )
               ] | length
@@ -172,7 +179,7 @@ jobs:
               [
                 $changes[]
                 | select(
-                    .address == "module.monitoring.azurerm_monitor_diagnostic_setting.frontend_aci"
+                    .address == "module.monitoring.azurerm_monitor_metric_alert.app_gateway_unhealthy_hosts"
                     and .change.actions == ["create"]
                   )
               ] | length
@@ -182,7 +189,7 @@ jobs:
               [
                 $changes[]
                 | select(
-                    .address == "module.monitoring.azurerm_monitor_diagnostic_setting.backend_aci"
+                    .address == "module.monitoring.azurerm_monitor_metric_alert.postgres_cpu"
                     and .change.actions == ["create"]
                   )
               ] | length
@@ -192,17 +199,7 @@ jobs:
               [
                 $changes[]
                 | select(
-                    .address == "module.monitoring.azurerm_monitor_diagnostic_setting.application_gateway"
-                    and .change.actions == ["create"]
-                  )
-              ] | length
-            ) == 1
-            and
-            (
-              [
-                $changes[]
-                | select(
-                    .address == "module.monitoring.azurerm_monitor_diagnostic_setting.postgresql"
+                    .address == "module.monitoring.azurerm_monitor_metric_alert.postgres_storage"
                     and .change.actions == ["create"]
                   )
               ] | length
