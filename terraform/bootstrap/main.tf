@@ -180,3 +180,12 @@ resource "azurerm_role_assignment" "github_actions_app_gateway_nsg" {
   principal_id         = var.github_actions_principal_object_id
   principal_type       = "ServicePrincipal"
 }
+
+# Allow GitHub Actions to manage Key Vault configuration and network ACLs.
+resource "azurerm_role_assignment" "github_actions_key_vault" {
+  scope = "/subscriptions/${var.subscription_id}/resourceGroups/rg-paynaija-support-dev/providers/Microsoft.KeyVault/vaults/kvpaynaijasupporttls"
+
+  role_definition_name = "Key Vault Contributor"
+  principal_id         = var.github_actions_principal_object_id
+  principal_type       = "ServicePrincipal"
+}
