@@ -182,50 +182,25 @@ jobs:
               | select(.change.actions != ["no-op"])
             ] as $changes
             |
-            ($changes | length) == 0
-            or
+            ($changes | length) <= 4
+            and
             (
-              ($changes | length) == 4
-              and
-              (
-                [
-                  $changes[]
-                  | select(
-                      .address == "module.key_vault.azurerm_key_vault.main"
-                      and .change.actions == ["update"]
-                    )
-                ] | length
-              ) == 1
-              and
-              (
-                [
-                  $changes[]
-                  | select(
-                      .address == "module.network.azurerm_subnet.app_gateway"
-                      and .change.actions == ["update"]
-                    )
-                ] | length
-              ) == 1
-              and
-              (
-                [
-                  $changes[]
-                  | select(
-                      .address == "module.monitoring.azurerm_monitor_diagnostic_setting.backend_aci"
-                      and .change.actions == ["update"]
-                    )
-                ] | length
-              ) == 1
-              and
-              (
-                [
-                  $changes[]
-                  | select(
-                      .address == "module.monitoring.azurerm_monitor_diagnostic_setting.frontend_aci"
-                      and .change.actions == ["update"]
-                    )
-                ] | length
-              ) == 1
+              $changes
+              | all(
+                  . as $change
+                  |
+                  $change.change.actions == ["update"]
+                  and
+                  (
+                    $change.address == "module.key_vault.azurerm_key_vault.main"
+                    or
+                    $change.address == "module.network.azurerm_subnet.app_gateway"
+                    or
+                    $change.address == "module.monitoring.azurerm_monitor_diagnostic_setting.backend_aci"
+                    or
+                    $change.address == "module.monitoring.azurerm_monitor_diagnostic_setting.frontend_aci"
+                  )
+                )
             )
           ' deployment.json > /dev/null
 

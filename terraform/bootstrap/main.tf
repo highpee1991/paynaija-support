@@ -171,3 +171,12 @@ resource "azurerm_role_assignment" "github_actions_log_analytics_contributor" {
   principal_id         = var.github_actions_principal_object_id
   principal_type       = "ServicePrincipal"
 }
+
+# Allow GitHub Actions to join the Application Gateway subnet to its NSG.
+resource "azurerm_role_assignment" "github_actions_app_gateway_nsg" {
+  scope = "/subscriptions/${var.subscription_id}/resourceGroups/rg-paynaija-support-dev/providers/Microsoft.Network/networkSecurityGroups/nsg-paynaija-app-gateway-dev"
+
+  role_definition_name = "Network Contributor"
+  principal_id         = var.github_actions_principal_object_id
+  principal_type       = "ServicePrincipal"
+}
