@@ -34,6 +34,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Verify required Terraform secrets
         env:
@@ -59,25 +61,6 @@ jobs:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
-      - name: Login to Azure Container Registry
-        run: az acr login --name "$ACR_NAME"
-
-      - name: Build and push frontend image
-        run: |
-          docker build \
-            -t "$ACR_LOGIN_SERVER/paynaija-frontend:$GITHUB_SHA" \
-            ./frontend
-
-          docker push "$ACR_LOGIN_SERVER/paynaija-frontend:$GITHUB_SHA"
-
-      - name: Build and push backend image
-        run: |
-          docker build \
-            -t "$ACR_LOGIN_SERVER/paynaija-backend:$GITHUB_SHA" \
-            ./backend
-
-          docker push "$ACR_LOGIN_SERVER/paynaija-backend:$GITHUB_SHA"
-
       - name: Install Terraform
         uses: hashicorp/setup-terraform@v3
         with:
@@ -95,6 +78,74 @@ jobs:
         working-directory: terraform
         run: terraform validate
 
+      - name: Determine application image tag
+        id: image
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          CHANGED_FILES=""
+
+          if [ "$GITHUB_EVENT_NAME" = "push" ] \
+            && [ -n "$BEFORE_SHA" ] \
+            && [[ ! "$BEFORE_SHA" =~ ^0+$ ]]; then
+            CHANGED_FILES="$(git diff --name-only \
+              "$BEFORE_SHA" "$GITHUB_SHA" -- frontend backend)"
+          fi
+
+          if [ -n "$CHANGED_FILES" ]; then
+            IMAGE_TAG="$GITHUB_SHA"
+            BUILD_IMAGES="true"
+            echo "Application files changed. New images will be built."
+          else
+            FRONTEND_TAG="$(terraform -chdir=terraform state show \
+              module.frontend_aci.azurerm_container_group.main \
+              | sed -nE 's/^[[:space:]]*image[[:space:]]*=[[:space:]]*"[^"]*:([^"]+)"$/\1/p')"
+
+            BACKEND_TAG="$(terraform -chdir=terraform state show \
+              module.backend_aci.azurerm_container_group.main \
+              | sed -nE 's/^[[:space:]]*image[[:space:]]*=[[:space:]]*"[^"]*:([^"]+)"$/\1/p')"
+
+            if [ -z "$FRONTEND_TAG" ] || [ -z "$BACKEND_TAG" ]; then
+              echo "Could not determine deployed image tags from Terraform state."
+              exit 1
+            fi
+
+            if [ "$FRONTEND_TAG" != "$BACKEND_TAG" ]; then
+              echo "Frontend and backend image tags differ. Stopping deployment."
+              exit 1
+            fi
+
+            IMAGE_TAG="$FRONTEND_TAG"
+            BUILD_IMAGES="false"
+            echo "Infrastructure-only change. Reusing deployed image tag."
+          fi
+
+          echo "Selected image tag: $IMAGE_TAG"
+          echo "tag=$IMAGE_TAG" >> "$GITHUB_OUTPUT"
+          echo "build=$BUILD_IMAGES" >> "$GITHUB_OUTPUT"
+
+      - name: Login to Azure Container Registry
+        if: steps.image.outputs.build == 'true'
+        run: az acr login --name "$ACR_NAME"
+
+      - name: Build and push frontend image
+        if: steps.image.outputs.build == 'true'
+        run: |
+          docker build \
+            -t "$ACR_LOGIN_SERVER/paynaija-frontend:${{ steps.image.outputs.tag }}" \
+            ./frontend
+
+          docker push "$ACR_LOGIN_SERVER/paynaija-frontend:${{ steps.image.outputs.tag }}"
+
+      - name: Build and push backend image
+        if: steps.image.outputs.build == 'true'
+        run: |
+          docker build \
+            -t "$ACR_LOGIN_SERVER/paynaija-backend:${{ steps.image.outputs.tag }}" \
+            ./backend
+
+          docker push "$ACR_LOGIN_SERVER/paynaija-backend:${{ steps.image.outputs.tag }}"
+
       - name: Generate Terraform deployment plan
         env:
           TF_VAR_postgres_admin_password: ${{ secrets.TF_VAR_postgres_admin_password }}
@@ -105,7 +156,7 @@ jobs:
             -input=false \
             -no-color \
             -lock-timeout=5m \
-            -var="image_tag=$GITHUB_SHA" \
+            -var="image_tag=${{ steps.image.outputs.tag }}" \
             -out=deployment.tfplan
 
       - name: Validate Terraform deployment plan
