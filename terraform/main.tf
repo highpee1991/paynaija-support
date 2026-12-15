@@ -134,8 +134,9 @@ module "key_vault" {
   resource_group_name = azurerm_resource_group.main.name
   location            = azurerm_resource_group.main.location
 
-  vault_name    = "kvpaynaijasupporttls"
-  identity_name = "id-paynaija-appgw-kv-dev"
+  vault_name            = "kvpaynaijasupporttls"
+  identity_name         = "id-paynaija-appgw-kv-dev"
+  app_gateway_subnet_id = module.network.app_gateway_subnet_id
 
   common_tags = var.common_tags
 }

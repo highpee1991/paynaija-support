@@ -13,6 +13,8 @@ resource "azurerm_subnet" "app_gateway" {
   resource_group_name  = var.resource_group_name
   virtual_network_name = azurerm_virtual_network.main.name
   address_prefixes     = [var.app_gateway_subnet_prefix]
+
+  service_endpoints = ["Microsoft.KeyVault"]
 }
 
 resource "azurerm_subnet" "frontend" {

@@ -14,6 +14,14 @@ resource "azurerm_key_vault" "main" {
 
   # The vault endpoint is public, but access requires Azure RBAC.
   public_network_access_enabled = true
+  network_acls {
+    bypass         = "None"
+    default_action = "Deny"
+
+    virtual_network_subnet_ids = [
+      var.app_gateway_subnet_id
+    ]
+  }
 
   tags = var.common_tags
 }

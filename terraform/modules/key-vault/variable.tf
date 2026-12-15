@@ -24,3 +24,7 @@ variable "common_tags" {
   type        = map(string)
   default     = {}
 }
+variable "app_gateway_subnet_id" {
+  description = "Application Gateway subnet authorized to access Key Vault"
+  type        = string
+}

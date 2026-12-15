@@ -124,6 +124,7 @@ jobs:
             | @tsv
           ' deployment.json
 
+
           jq -e '
             [
               .resource_changes[]
@@ -133,98 +134,50 @@ jobs:
             ($changes | length) == 0
             or
             (
-            ($changes | length) == 9
-            and
-            (
-              [
-                $changes[]
-                | select(
-                    .address == "module.backend_aci.azurerm_container_group.main"
-                    and .change.actions == ["delete", "create"]
-                  )
-              ] | length
-            ) == 1
-            and
-            (
-              [
-                $changes[]
-                | select(
-                    .address == "module.frontend_aci.azurerm_container_group.main"
-                    and .change.actions == ["delete", "create"]
-                  )
-              ] | length
-            ) == 1
-            and
-            (
-              [
-                $changes[]
-                | select(
-                    .address == "module.monitoring.azurerm_monitor_diagnostic_setting.backend_aci"
-                    and .change.actions == ["delete", "create"]
-                  )
-              ] | length
-            ) == 1
-            and
-            (
-              [
-                $changes[]
-                | select(
-                    .address == "module.monitoring.azurerm_monitor_diagnostic_setting.frontend_aci"
-                    and .change.actions == ["delete", "create"]
-                  )
-              ] | length
-            ) == 1
-            and
-            (
-              [
-                $changes[]
-                | select(
-                    .address == "module.application_gateway.azurerm_application_gateway.main"
-                    and .change.actions == ["update"]
-                  )
-              ] | length
-            ) == 1
-            and
-            (
-              [
-                $changes[]
-                | select(
-                    .address == "module.monitoring.azurerm_monitor_action_group.main"
-                    and .change.actions == ["create"]
-                  )
-              ] | length
-            ) == 1
-            and
-            (
-              [
-                $changes[]
-                | select(
-                    .address == "module.monitoring.azurerm_monitor_metric_alert.app_gateway_unhealthy_hosts"
-                    and .change.actions == ["create"]
-                  )
-              ] | length
-            ) == 1
-            and
-            (
-              [
-                $changes[]
-                | select(
-                    .address == "module.monitoring.azurerm_monitor_metric_alert.postgres_cpu"
-                    and .change.actions == ["create"]
-                  )
-              ] | length
-            ) == 1
-            and
-            (
-              [
-                $changes[]
-                | select(
-                    .address == "module.monitoring.azurerm_monitor_metric_alert.postgres_storage"
-                    and .change.actions == ["create"]
-                  )
-              ] | length
-            ) == 1 )
+              ($changes | length) == 4
+              and
+              (
+                [
+                  $changes[]
+                  | select(
+                      .address == "module.key_vault.azurerm_key_vault.main"
+                      and .change.actions == ["update"]
+                    )
+                ] | length
+              ) == 1
+              and
+              (
+                [
+                  $changes[]
+                  | select(
+                      .address == "module.network.azurerm_subnet.app_gateway"
+                      and .change.actions == ["update"]
+                    )
+                ] | length
+              ) == 1
+              and
+              (
+                [
+                  $changes[]
+                  | select(
+                      .address == "module.monitoring.azurerm_monitor_diagnostic_setting.backend_aci"
+                      and .change.actions == ["update"]
+                    )
+                ] | length
+              ) == 1
+              and
+              (
+                [
+                  $changes[]
+                  | select(
+                      .address == "module.monitoring.azurerm_monitor_diagnostic_setting.frontend_aci"
+                      and .change.actions == ["update"]
+                    )
+                ] | length
+              ) == 1
+            )
           ' deployment.json > /dev/null
+
 
           echo "Terraform deployment plan passed validation."
 
